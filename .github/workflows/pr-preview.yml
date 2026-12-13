@@ -1,0 +1,31 @@
+name: PR Preview
+
+# PR마다 https://jang-ssi.github.io/dau_oss/pr-preview/pr-<번호>/ 에 프리뷰를 올리고,
+# PR이 닫히면 자동 삭제한다. 프리뷰 URL은 PR 코멘트로 남는다.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: preview-${{ github.ref }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-node-deps
+        if: github.event.action != 'closed'
+      - run: npm run build
+        if: github.event.action != 'closed'
+        env:
+          VITE_BASE: /dau_oss/pr-preview/pr-${{ github.event.number }}/
+          VITE_APP_ENV: preview
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview

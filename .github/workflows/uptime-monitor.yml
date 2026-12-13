@@ -1,0 +1,37 @@
+name: Uptime Monitor
+
+# 30분마다 Pages와 클라우드 서비스의 헬스를 확인하고, 실패하면 incident 이슈를 연다.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 헬스 확인
+        id: h
+        run: |
+          FAIL=""
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://jang-ssi.github.io/dau_oss/)
+          echo "| Pages | $code |" >> report.md
+          [ "$code" = "200" ] || FAIL="$FAIL pages"
+          if [ -n "${{ vars.RENDER_URL }}" ]; then
+            start=$(date +%s%3N)
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.RENDER_URL }}/healthz")
+            echo "| Render /healthz | $code | $(( $(date +%s%3N) - start ))ms |" >> report.md
+            [ "$code" = "200" ] || FAIL="$FAIL render"
+          fi
+          { echo "| 대상 | 상태 | 응답시간 |"; echo "|---|---|---|"; cat report.md; } >> "$GITHUB_STEP_SUMMARY"
+          echo "fail=$FAIL" >> "$GITHUB_OUTPUT"
+      - name: 장애 이슈
+        if: steps.h.outputs.fail != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create incident --color D93F0B --force -R ${{ github.repository }} >/dev/null
+          gh issue create -R ${{ github.repository }} --label incident --title "🚨 헬스체크 실패:${{ steps.h.outputs.fail }}" --body "실행: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

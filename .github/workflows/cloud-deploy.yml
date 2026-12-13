@@ -1,0 +1,40 @@
+name: Cloud Deploy (Render)
+
+# Docker 이미지가 GHCR에 올라가면 Render(외부 클라우드) 컨테이너 서비스에 배포를 트리거하고
+# /healthz 가 새 커밋 버전을 돌려줄 때까지 헬스체크한다. 실패하면 job이 실패한다.
+# 필요 Secret: RENDER_DEPLOY_HOOK, 필요 Variable: RENDER_URL (예: https://dau-oss.onrender.com)
+on:
+  workflow_run:
+    workflows: ['Docker Build & Push']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.RENDER_URL }}
+    steps:
+      - name: 배포 트리거
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::warning::RENDER_DEPLOY_HOOK 미설정 - 배포 생략"; exit 0; fi
+          curl -fsS -X POST "$HOOK&imgURL=ghcr.io/${{ github.repository }}:$SHA"
+      - name: 헬스체크 (최대 10분)
+        if: vars.RENDER_URL != ''
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS "${{ vars.RENDER_URL }}/healthz" | tee h.json | grep -q '"status":"ok"'; then
+              echo "### ✅ ${{ vars.RENDER_URL }} healthy" >> "$GITHUB_STEP_SUMMARY"; cat h.json >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::헬스체크 실패"; exit 1

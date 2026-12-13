@@ -1,0 +1,31 @@
+name: Deploy Pages
+
+# main에 머지되면 프런트엔드를 gh-pages 브랜치 루트에 배포한다.
+# PR 프리뷰(pr-preview/)는 지우지 않도록 clean-exclude 한다.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: pages-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-node-deps
+      - run: npm run build
+        env:
+          VITE_BASE: /dau_oss/
+          VITE_APP_ENV: production
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false
+      - run: echo "### 🚀 https://jang-ssi.github.io/dau_oss/" >> "$GITHUB_STEP_SUMMARY"

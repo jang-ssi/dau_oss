@@ -1,0 +1,12 @@
+# Render Blueprint: GHCR 이미지를 컨테이너 웹 서비스로 실행한다.
+services:
+  - type: web
+    name: dau-oss
+    runtime: image
+    image:
+      url: ghcr.io/jang-ssi/dau_oss:latest
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: '8080'
