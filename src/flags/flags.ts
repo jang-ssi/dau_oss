@@ -29,7 +29,7 @@ export interface FlagContext {
   env: Record<string, string | undefined>
 }
 
-const envName = (key: string) => `VITE_FLAG_${key.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`
+const envName = (key: string) => `VITE_FLAG_${key.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()}`
 
 /**
  * 우선순위: 환경 변수 강제값 > denyUsers > allowUsers > environments > rolloutPercent > defaultOn
