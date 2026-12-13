@@ -1,15 +1,46 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 import { formatCount, increment } from './lib/counter'
+import { evaluateAll } from './flags/flags'
+import { assignVariant, CTA_COPY, CTA_EXPERIMENT } from './experiments/ab'
+import { createTracker } from './experiments/tracker'
+
+function resolveUserId(): string {
+  const fromUrl = new URLSearchParams(window.location.search).get('user')
+  if (fromUrl) return fromUrl
+  const saved = localStorage.getItem('dau_oss.uid')
+  if (saved) return saved
+  const id = `anon-${Math.random().toString(36).slice(2, 10)}`
+  localStorage.setItem('dau_oss.uid', id)
+  return id
+}
 
 function App() {
   const [count, setCount] = useState(0)
+  const userId = useMemo(resolveUserId, [])
+  const flags = useMemo(
+    () => evaluateAll({ userId, appEnv: import.meta.env.VITE_APP_ENV ?? import.meta.env.MODE, env: import.meta.env }),
+    [userId],
+  )
+  const variant = assignVariant(CTA_EXPERIMENT, userId)
+  const tracker = useMemo(
+    () => createTracker(localStorage, (e) => console.info('[experiment]', JSON.stringify(e))),
+    [],
+  )
+  useEffect(() => {
+    tracker.track('exposure', CTA_EXPERIMENT.key, variant, userId)
+  }, [tracker, variant, userId])
+
+  const onClick = () => {
+    setCount(increment)
+    tracker.track('click', CTA_EXPERIMENT.key, variant, userId)
+  }
 
   return (
-    <>
+    <div className={flags.darkMode ? 'theme-dark' : undefined} data-variant={variant}>
       <section id="center">
         <div className="hero">
           <img src={heroImg} className="base" width="170" height="179" alt="" />
@@ -24,11 +55,25 @@ function App() {
         </div>
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount(increment)}
+          className={flags.newCounterUI ? 'counter counter-new' : 'counter'}
+          data-testid="cta"
+          onClick={onClick}
         >
-          {formatCount(count)}
+          {CTA_COPY[variant](formatCount(count))}
         </button>
+        {flags.celebration && count >= 10 && <p data-testid="celebration">🎉 10번 달성!</p>}
+        {flags.statsPanel && (
+          <aside data-testid="flag-panel" style={{ fontSize: 12, textAlign: 'left' }}>
+            <strong>user</strong> {userId} · <strong>variant</strong> {variant}
+            <ul>
+              {Object.entries(flags).map(([k, v]) => (
+                <li key={k}>
+                  {k}: {v ? 'ON' : 'OFF'}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
       </section>
 
       <div className="ticks"></div>
@@ -116,7 +161,7 @@ function App() {
 
       <div className="ticks"></div>
       <section id="spacer"></section>
-    </>
+    </div>
   )
 }
 

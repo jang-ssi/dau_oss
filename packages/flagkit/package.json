@@ -1,7 +1,7 @@
 ﻿{
   "name": "@jang-ssi/dau-flagkit",
   "version": "1.0.1",
-  "description": "dau_oss Feature Flag / A/B ?좊떦 ?좏떥由ы떚 (FNV-1a ?댁떆 湲곕컲 寃곗젙??踰꾪궥??",
+  "description": "dau_oss Feature Flag / A/B 할당 유틸리티 (FNV-1a 해시 기반 결정적 버킷팅)",
   "type": "module",
   "main": "index.js",
   "types": "index.d.ts",

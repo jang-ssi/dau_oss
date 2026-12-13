@@ -1,0 +1,6 @@
+{
+  "stages": [1, 10, 50, 100],
+  "requestsPerStage": 400,
+  "thresholds": { "maxErrorRate": 0.05, "maxP95Ms": 800, "minRequests": 20 },
+  "flag": "newCounterUI"
+}
