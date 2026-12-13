@@ -1,0 +1,18 @@
+{
+  "name": "@jang-ssi/dau-flagkit",
+  "version": "1.0.0",
+  "description": "dau_oss Feature Flag / A/B 할당 유틸리티 (FNV-1a 해시 기반 결정적 버킷팅)",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "README.md"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jang-ssi/dau_oss.git",
+    "directory": "packages/flagkit"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}

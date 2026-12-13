@@ -1,0 +1,48 @@
+name: Publish npm Package
+
+# packages/flagkit의 version이 바뀌면 GitHub Packages(npm)에 배포한다.
+# 이미 배포된 버전이면 건너뛴다. (1.0.0 -> 1.0.1 업데이트 이력)
+on:
+  push:
+    branches: [main]
+    paths: ['packages/flagkit/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flagkit
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@jang-ssi'
+      - name: 버전 확인
+        id: ver
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$NAME@$VERSION 은 이미 배포됨" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: GitHub Packages 배포
+        if: steps.ver.outputs.exists == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm publish
+          echo "### 📦 @jang-ssi/dau-flagkit@${{ steps.ver.outputs.version }} 배포 완료" >> "$GITHUB_STEP_SUMMARY"

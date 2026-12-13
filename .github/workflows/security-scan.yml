@@ -1,0 +1,56 @@
+name: Security Scan
+
+# npm audit(+ SNYK_TOKEN이 있으면 Snyk) 결과를 리포트로 만들고 이슈로 자동 등록/갱신한다.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: npm audit
+        run: npm audit --json > audit.json || true
+      - name: Snyk (토큰이 있을 때만)
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -n "$SNYK_TOKEN" ]; then
+            npx --yes snyk test --json > snyk.json || true
+          else
+            echo '{"skipped":"SNYK_TOKEN 미설정"}' > snyk.json
+          fi
+      - name: 리포트 생성
+        run: node scripts/security-report.mjs audit.json snyk.json > security-report.md
+      - run: cat security-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: |
+            security-report.md
+            audit.json
+            snyk.json
+      - name: 이슈 생성/갱신
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create security --color B60205 --force >/dev/null
+          NUM=$(gh issue list --label security --state open --search "보안 스캔 리포트 in:title" --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue edit "$NUM" --body-file security-report.md
+            gh issue comment "$NUM" --body "🔄 ${{ github.run_id }} 실행으로 리포트를 갱신했습니다: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          else
+            gh issue create --title "🔒 보안 스캔 리포트 (자동)" --label security --body-file security-report.md
+          fi
