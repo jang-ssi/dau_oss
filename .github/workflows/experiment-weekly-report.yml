@@ -1,0 +1,42 @@
+name: Experiment Weekly Report
+
+# 매주 월요일 A/B 지표를 집계해 리포트를 커밋하고, experiment 라벨 이슈(백로그)에 코멘트로 남긴다.
+on:
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: 지표 집계
+        run: node scripts/ab-simulate.mjs
+      - name: 주간 리포트 작성
+        run: |
+          mkdir -p docs/experiments/weekly
+          F=docs/experiments/weekly/$(date +%G-W%V).md
+          { echo "# 주간 실험 리포트 $(date +%G-W%V)"; echo; tail -n +3 docs/experiments/ab-results.md; } > "$F"
+          cat "$F" >> "$GITHUB_STEP_SUMMARY"
+          echo "FILE=$F" >> "$GITHUB_ENV"
+      - name: 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/experiments
+          git diff --cached --quiet || (git commit -m "chore: 주간 실험 리포트 갱신 [skip ci]" && git push)
+      - name: 백로그 이슈에 코멘트
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh issue list --label experiment --state open --json number --jq '.[].number'); do
+            gh issue comment "$n" --body "📊 주간 리포트: ${{ github.server_url }}/${{ github.repository }}/blob/main/${FILE}"
+          done
