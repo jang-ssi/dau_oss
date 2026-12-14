@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: 안내 댓글과 라벨
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const { owner, repo } = context.repo;
