@@ -19,8 +19,8 @@ jobs:
         scenario: [healthy, faulty]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: stable / canary 기동
@@ -39,7 +39,7 @@ jobs:
           if [ "${{ matrix.scenario }}" = "healthy" ] && [ "${{ steps.run.outcome }}" != "success" ]; then echo "::error::정상 canary가 승격되지 않음"; exit 1; fi
           if [ "${{ matrix.scenario }}" = "faulty" ] && [ "${{ steps.run.outcome }}" != "failure" ]; then echo "::error::장애 canary가 롤백되지 않음"; exit 1; fi
           echo "✅ ${{ matrix.scenario }} 시나리오 기대대로 동작" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: canary-report-${{ matrix.scenario }}
           path: canary-report.md
