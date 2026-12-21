@@ -13,7 +13,7 @@ jobs:
   coverage:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-deps
       - name: 단위 테스트 + 커버리지 (80% 미만이면 실패)
         run: npx vitest run --coverage
@@ -21,7 +21,7 @@ jobs:
         if: always()
         run: |
           node -e "const s=require('./coverage/coverage-summary.json').total;console.log('| 지표 | % |\n|---|---|\n'+['lines','statements','functions','branches'].map(k=>'| '+k+' | '+s[k].pct+' |').join('\n'))" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -30,13 +30,13 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-deps
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: 실패 스크린샷 업로드
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-screenshots
           path: test-results/
