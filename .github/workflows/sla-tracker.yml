@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: SLA 초과 항목 확인
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           SLA_HOURS: ${{ inputs.sla_hours || '48' }}
         with:
