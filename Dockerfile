@@ -1,5 +1,5 @@
 # 1단계: 빌드
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # 2단계: 실행 (dist + 무의존성 서버만 포함)
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 ARG APP_VERSION=dev
