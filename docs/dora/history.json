@@ -152,5 +152,19 @@
       "deployments": 3,
       "incidents": 0
     }
+  },
+  {
+    "week": "2026-12-21",
+    "from": "2026-12-21T05:12:42.928Z",
+    "to": "2026-12-28T05:12:42.928Z",
+    "leadTimeHours": 0,
+    "deploymentFrequency": 1,
+    "changeFailureRate": 0,
+    "mttrHours": null,
+    "samples": {
+      "prs": 1,
+      "deployments": 1,
+      "incidents": 0
+    }
   }
 ]
