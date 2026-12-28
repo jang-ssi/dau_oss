@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: meta
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@v3
       - name: 조건 충족 시 auto-merge 예약
         if: >-
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
